@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Todo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding-top: 70px; }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">My Todo</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+                aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="#">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Link</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Dropdown
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <li><a class="dropdown-item" href="#">Action</a></li>
+                            <li><a class="dropdown-item" href="#">Another action</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#">Something else here</a></li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <form class="d-flex" role="search" method="get" action="{{ url_for('hello_world') }}">
+                    <input name="q" class="form-control me-2" type="search" placeholder="Search todos" aria-label="Search" value="{{ request.args.get('q','') }}">
+                    <button class="btn btn-outline-success" type="submit">Search</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1 class="mb-4">Welcome to DScodes</h1>
+
+        {% if request.args.get('q') %}
+        <div class="mb-3">
+            <a href="{{ url_for('hello_world') }}" class="btn btn-secondary">Show All Todos</a>
+        </div>
+        {% endif %}
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <input name="title" class="form-control" placeholder="Todo title" required>
+                    </div>
+                    <div class="mb-3">
+                        <textarea name="description" class="form-control" rows="2" placeholder="Description" required></textarea>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Add Todo</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Your Todos</div>
+            <ul id="todo-list" class="list-group list-group-flush">
+                {% for todo in todos %}
+                <li data-sno="{{ todo.sno }}" class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div><span class="badge bg-secondary">{{ todo.position }}</span> <span class="fw-bold">{{ todo.title }}</span></div>
+                        <div class="small text-muted">{{ todo.description }}</div>
+                        <div class="small text-muted">Created: {{ todo.date_created }}</div>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ todo.sno }}">Edit</button>
+                        <form method="post" action="{{ url_for('delete_todo', sno=todo.sno) }}" style="display:inline" onsubmit="return confirm('Are you sure you want to delete this todo?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </li>
+
+                <!-- Edit Modal for Todo {{ todo.sno }} -->
+                <div class="modal fade" id="editModal{{ todo.sno }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Edit Todo #{{ todo.sno }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form method="post" action="{{ url_for('update_todo', sno=todo.sno) }}">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="editTitle{{ todo.sno }}" class="form-label">Title</label>
+                                        <input type="text" class="form-control" id="editTitle{{ todo.sno }}" name="title" value="{{ todo.title }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="editDesc{{ todo.sno }}" class="form-label">Description</label>
+                                        <textarea class="form-control" id="editDesc{{ todo.sno }}" name="description" rows="3" required>{{ todo.description }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <li class="list-group-item">No todos yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function(){
+        const list = document.getElementById('todo-list');
+        if (!list) return;
+
+        Sortable.create(list, {
+            animation: 150,
+            draggable: 'li.list-group-item',
+            onEnd: function () {
+                // gather current order from data-sno attributes (only direct list-group-item children)
+                const order = Array.from(list.children)
+                    .filter(li => li.classList.contains('list-group-item') && li.getAttribute('data-sno'))
+                    .map(li => li.getAttribute('data-sno'));
+                fetch("{{ url_for('reorder') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ order: order })
+                }).then(resp => {
+                    if (!resp.ok) resp.text().then(t => alert('Reorder failed: ' + t));
+                    else location.reload();
+                }).catch(err => { alert('Reorder request failed: ' + err); });
+            }
+        });
+    });
+    </script>
+</body>
+
+</html>
