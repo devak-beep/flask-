@@ -5,7 +5,7 @@ from sqlalchemy import or_, text
 
 # Serve the existing `Static/` directory (note: Linux is case-sensitive)
 app = Flask(__name__, static_folder='Static', static_url_path='/Static')
-app.config['SQLALCHEMY_DATABASE_URI'] = "sqlite:////home/hello/Documents/Flask project 2/todo.db"
+app.config['SQLALCHEMY_DATABASE_URI'] = "sqlite:///todo.db"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
