@@ -77,6 +77,7 @@ def hello_world():
             todo = Todo(title=title, description=description, position=max_pos + 1)
             db.session.add(todo)
             db.session.commit()
+    
     # Search support (GET param `q`)
     q = flask_request.args.get('q', '').strip()
     if q:
@@ -85,7 +86,9 @@ def hello_world():
             or_(Todo.title.ilike(f"%{q}%"), Todo.description.ilike(f"%{q}%"))
         ).order_by(Todo.position.asc()).all()
     else:
-        todos = Todo.query.order_by(Todo.position.asc()).all()
+        # Get all todos ordered by position, ensure no duplicates
+        todos = Todo.query.order_by(Todo.position.asc()).distinct(Todo.sno).all()
+    
     return render_template("Index.html", todos=todos)
 
 
