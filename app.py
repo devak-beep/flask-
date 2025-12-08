@@ -122,9 +122,12 @@ def reorder():
     order = data.get('order')
     if not isinstance(order, list):
         return jsonify({'error': 'invalid order'}), 400
-    # Build a full new ordering: requested order first, then any remaining todos
-    all_todos = Todo.query.order_by(Todo.position.asc()).all()
+    
+    # Get all current todos
+    all_todos = Todo.query.all()
     current = {t.sno: t for t in all_todos}
+    
+    # Build a full new ordering: requested order first, then any remaining todos
     incoming = []
     for s in order:
         try:
@@ -133,29 +136,19 @@ def reorder():
             continue
         if val in current and val not in incoming:
             incoming.append(val)
+    
     remaining = [t.sno for t in all_todos if t.sno not in incoming]
     full_order = incoming + remaining
 
     if not full_order:
         return jsonify({'error': 'no valid todo ids provided'}), 400
 
-    # Two-pass renumbering to avoid UNIQUE constraint collisions:
-    # 1) assign temporary sno values that are > current max (offset)
-    # 2) commit, then assign final sequential sno values
-    max_sno = max((t.sno for t in all_todos), default=0)
-    offset = max_sno + len(full_order) + 5
-
-    # First pass: set temporary sno and update position
+    # Simply assign new position values based on the new order
+    # sno (primary key) stays unchanged - only position changes
     for idx, sno in enumerate(full_order, start=1):
         todo = current[sno]
         todo.position = idx
-        todo.sno = idx + offset
-    db.session.commit()
-
-    # Second pass: set final sno values based on position ordering
-    todos_by_pos = Todo.query.order_by(Todo.position.asc()).all()
-    for idx, todo in enumerate(todos_by_pos, start=1):
-        todo.sno = idx
+    
     db.session.commit()
 
     return jsonify({'success': True})
